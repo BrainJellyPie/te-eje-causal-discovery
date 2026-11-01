@@ -1,0 +1,5 @@
+data/
+results/
+corrected_labels.json
+__pycache__/
+*.pyc

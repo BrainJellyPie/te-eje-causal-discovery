@@ -1,0 +1,7 @@
+numpy
+scipy
+scikit-learn
+xarray
+netCDF4
+h5netcdf
+dysts==0.96
