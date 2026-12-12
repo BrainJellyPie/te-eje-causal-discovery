@@ -25,7 +25,7 @@ PUB = {'pcmciplus': 'PCMCI+', 'fpcmci': 'F-PCMCI', 'varlingam': 'VARLiNGAM', 'dy
 PUB_NAMES = [v + ' [pub]' for v in PUB.values()]
 
 
-def ablations(sc):
+def modified_versions(sc):
     """name -> (N, D, D) score array, built from cached components."""
     TE, WA, ST, SM = sc['TE'], sc['WALD'], sc['EJE_state'], sc['S-map']
     n = len(TE)
@@ -77,7 +77,7 @@ def build_records():
             pickle.dump(None, open(rp, 'wb'))
             continue
         sc = r['scores']
-        methods = ablations(sc)
+        methods = modified_versions(sc)
         for b in REIMPL:
             methods[b] = sc[b]
             methods[b + ' +share'] = np.array([share(s) for s in sc[b]])

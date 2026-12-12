@@ -29,7 +29,7 @@ def fuse(S_glob, S_lin, w_glob=W_GLOB, w_lin=W_LIN, use_share=True):
 
 
 def components(x, tau=8, m=2):
-    """All raw component matrices needed for the final score and its ablations."""
+    """All component matrices needed for TE-EJE and its modified versions."""
     D = x.shape[1]
     o = {}
     o['TE'], o['TE_cv'] = te_eje(x, m=m, tau=tau, lin_scale=0.0)          # nonlinear component
@@ -38,7 +38,7 @@ def components(x, tau=8, m=2):
     F = np.hstack([np.ones((len(Z), 1)), Z])
     o['LIN5_cv'] = _ridge_cv_errors(F, Y / (Y.std(0) + 1e-12), (1e-6, 1e-4, 1e-2), blocked_folds(len(Z))).min(0) / len(Z)
     Z, Y, v, l = delay_design(x, 0, 1)
-    r = rff_energy_family(Z, Y, v, l, D)                                  # variant without target delays
+    r = rff_energy_family(Z, Y, v, l, D)                                  # Jacobian energy without target delays
     o['EJE_state'] = r['raw']; o['EJE_state_cv'] = r['cv']
     return o
 

@@ -81,7 +81,7 @@ if __name__ == '__main__':
     print(mode, len(jobs), 'jobs', flush=True)
     fn = sens_job if mode == 'sens' else len_job
     t0 = time.time(); R = []
-    with Pool(int(os.environ.get('NP', '2'))) as p:
+    with Pool(int(os.environ.get('NP', os.cpu_count() or 1))) as p:
         for k, r in enumerate(p.imap_unordered(fn, jobs)):
             if r:
                 R.append(r)

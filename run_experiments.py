@@ -1,12 +1,12 @@
-"""Experiment driver (resumable).
+"""Edge scores for every dataset (resumable).
 
-For every file of every condition, computes the edge-score matrices of
-  * our estimator's components (TE-EJE, local S-map EJE, linear-lag Wald) and ablation components,
-  * 12 re-implemented baselines with continuous scores,
-and stores them with the labels in  results/cache/<condition>/<file>.pkl.  Metrics are computed later by
-aggregate.py, so that every number of the paper is regenerated from these caches.
+For every dataset of every condition, computes the score matrices of the two components of TE-EJE
+(Jacobian energy with target delays and the linear Granger statistic), of the modified versions of
+TE-EJE in Table IV, and of the twelve comparison methods with continuous scores, and stores them with
+the labels in results/cache/<condition>/<file>.pkl.  aggregate.py computes all metrics from these files.
 
-usage: python3 run_experiments.py [split=test|val|all] [stride_factor=2] [only=<group>]
+usage: python run_experiments.py [test|val|all] [step] [group]
+step keeps every step-th dataset of the Coupled-tier design factors (default 4, as in the paper).
 """
 import os, sys, time, pickle, warnings
 import numpy as np
@@ -51,7 +51,7 @@ def run_file(job):
     return out, res['wall']
 
 
-def jobs_for(split='test', stride_factor=2, only=None):
+def jobs_for(split='test', stride_factor=4, only=None):
     J = []
     for g, c, kind, files, sp in all_conditions():
         if split != 'all' and sp != split:
@@ -68,15 +68,15 @@ def jobs_for(split='test', stride_factor=2, only=None):
 
 if __name__ == '__main__':
     split = sys.argv[1] if len(sys.argv) > 1 else 'test'
-    sf = int(sys.argv[2]) if len(sys.argv) > 2 else 2
+    sf = int(sys.argv[2]) if len(sys.argv) > 2 else 4
     only = sys.argv[3] if len(sys.argv) > 3 else None
     J = jobs_for(split, sf, only)
     J.sort(key=lambda j: {'Simple': 0, 'Climate': 1, 'Coupled': 2, 'Coupled-factor': 3}[j[2]])
-    todo = [j for j in J if not os.path.exists(j[4])]
-    print(f'{len(J)} files, {len(todo)} to do', flush=True)
+    remaining = [j for j in J if not os.path.exists(j[4])]
+    print(f'{len(J)} files, {len(remaining)} remaining', flush=True)
     t0 = time.time()
-    with Pool(int(os.environ.get('NP', '2'))) as p:
-        for k, (o, w) in enumerate(p.imap_unordered(run_file, todo)):
+    with Pool(int(os.environ.get('NP', os.cpu_count() or 1))) as p:
+        for k, (o, w) in enumerate(p.imap_unordered(run_file, remaining)):
             if k % 10 == 0:
-                print(f'{k}/{len(todo)}  {time.time() - t0:.0f}s  last {w:.0f}s  {os.path.basename(os.path.dirname(o))}', flush=True)
-    print('ALL_DONE %.0fs' % (time.time() - t0), flush=True)
+                print(f'{k}/{len(remaining)}  {time.time() - t0:.0f}s  last {w:.0f}s  {os.path.basename(os.path.dirname(o))}', flush=True)
+    print('finished in %.0fs' % (time.time() - t0), flush=True)
